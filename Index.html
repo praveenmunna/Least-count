@@ -1,0 +1,3078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Least Count Scorekeeper</title>
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS & THEME (ZERO EXTERNAL DEPENDENCIES - 100% OFFLINE)
+       ===================================================================== */
+    :root {
+      --bg-page: #f4f1ea;
+      --bg-surface: #ffffff;
+      --bg-surface-2: #f9f7f2;
+      --bg-header: #0f5132;
+      --bg-header-text: #fefcf7;
+      --bg-pill: #e8e2d5;
+      --text-primary: #1c2421;
+      --text-secondary: #52605a;
+      --text-muted: #7a8781;
+      --border: #dfd8c8;
+      --border-strong: #c9c0ab;
+
+      --emerald: #0f5132;
+      --emerald-mid: #166534;
+      --emerald-light: #e6f4ec;
+      --emerald-border: #b7dfc7;
+
+      --gold: #d97706;
+      --gold-light: #fef3c7;
+      --gold-text: #92400e;
+
+      --crimson: #dc2626;
+      --crimson-light: #fee2e2;
+      --crimson-text: #991b1b;
+
+      --shadow-sm: 0 1px 2px rgba(15, 35, 25, 0.06);
+      --shadow-md: 0 6px 18px rgba(15, 35, 25, 0.09);
+      --shadow-lg: 0 16px 40px rgba(15, 35, 25, 0.18);
+
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --radius-full: 9999px;
+
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #0c1713;
+      --bg-surface: #13241d;
+      --bg-surface-2: #192f26;
+      --bg-header: #08120e;
+      --bg-header-text: #f3f7f4;
+      --bg-pill: #1f392f;
+      --text-primary: #eff5f1;
+      --text-secondary: #a8bbb1;
+      --text-muted: #789084;
+      --border: #254035;
+      --border-strong: #345748;
+
+      --emerald: #22c55e;
+      --emerald-mid: #16a34a;
+      --emerald-light: #103221;
+      --emerald-border: #1e5638;
+
+      --gold: #f59e0b;
+      --gold-light: #3b2a09;
+      --gold-text: #fcd34d;
+
+      --crimson: #ef4444;
+      --crimson-light: #3b1313;
+      --crimson-text: #fca5a5;
+
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
+      --shadow-lg: 0 18px 46px rgba(0, 0, 0, 0.6);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.45;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* Subtle felt texture accent */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image: radial-gradient(rgba(15, 81, 50, 0.04) 1px, transparent 1px);
+      background-size: 18px 18px;
+      z-index: 0;
+    }
+    [data-theme="dark"] body::before {
+      background-image: radial-gradient(rgba(34, 197, 94, 0.045) 1px, transparent 1px);
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 16px;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      padding: 0;
+      touch-action: manipulation;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* =====================================================================
+       LAYOUT SHELL: HEADER, DESKTOP TABS, MOBILE BOTTOM NAV
+       ===================================================================== */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 86px; /* room for sticky bottom mobile nav */
+    }
+
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: linear-gradient(135deg, #0b3f27 0%, #145a38 100%);
+      color: var(--bg-header-text);
+      box-shadow: var(--shadow-md);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    [data-theme="dark"] .app-header {
+      background: linear-gradient(135deg, #071510 0%, #0e281d 100%);
+      border-bottom-color: var(--border);
+    }
+
+    .header-inner {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .round-badge {
+      background: #f59e0b;
+      color: #1c1202;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      white-space: nowrap;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    .rules-pill {
+      font-size: 11.5px;
+      color: rgba(255, 255, 255, 0.8);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover { background: rgba(255, 255, 255, 0.22); }
+    .icon-btn:active { transform: scale(0.94); }
+    .icon-btn.muted {
+      background: rgba(220, 38, 38, 0.28);
+      border-color: rgba(248, 113, 113, 0.5);
+    }
+
+    /* Desktop top segmented nav */
+    .desktop-nav {
+      display: none;
+      max-width: 920px;
+      margin: 14px auto 0;
+      padding: 0 16px;
+      width: 100%;
+    }
+
+    .desktop-nav-inner {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: var(--bg-surface);
+      padding: 6px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 8px 6px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      transition: background 0.15s ease, color 0.15s ease;
+      min-height: 48px;
+    }
+
+    .nav-btn svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .nav-btn.active {
+      background: var(--emerald-light);
+      color: var(--emerald);
+    }
+
+    .desktop-nav .nav-btn {
+      flex-direction: row;
+      gap: 8px;
+      font-size: 14px;
+      min-height: 42px;
+    }
+
+    /* Mobile sticky bottom nav */
+    .mobile-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+      box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.08);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+
+    @media (min-width: 720px) {
+      .app-shell { padding-bottom: 36px; }
+      .desktop-nav { display: block; }
+      .mobile-nav { display: none; }
+    }
+
+    /* Main Content Container */
+    .main-container {
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 14px 16px 24px;
+      flex: 1;
+    }
+
+    .tab-panel {
+      display: none;
+      animation: fadeSlide 0.2s ease;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* =====================================================================
+       CARDS, SECTION HEADERS & BUTTONS
+       ===================================================================== */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 14px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+    }
+
+    .card-subtitle {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin: 2px 0 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      padding: 0 18px;
+      border-radius: var(--radius-md);
+      font-weight: 700;
+      font-size: 15px;
+      transition: transform 0.1s ease, background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn:active:not(:disabled) { transform: scale(0.98); }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 0 12px;
+      font-size: 13px;
+      border-radius: var(--radius-sm);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #166534 0%, #0f5132 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 81, 50, 0.28);
+    }
+    [data-theme="dark"] .btn-primary {
+      background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
+      color: #052e16;
+      box-shadow: 0 4px 14px rgba(34, 197, 94, 0.25);
+    }
+
+    .btn-secondary {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--bg-pill);
+    }
+
+    .btn-danger {
+      background: var(--crimson-light);
+      border: 1px solid rgba(220, 38, 38, 0.35);
+      color: var(--crimson-text);
+    }
+
+    .btn-gold {
+      background: var(--gold-light);
+      border: 1px solid rgba(217, 119, 6, 0.4);
+      color: var(--gold-text);
+    }
+
+    .btn-link {
+      color: var(--emerald);
+      font-weight: 700;
+      font-size: 13px;
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+    .btn-link:hover { background: var(--emerald-light); }
+
+    /* =====================================================================
+       PLAY TAB: LIVE STANDINGS STRIP & TURN COUNTER
+       ===================================================================== */
+    .standings-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+      gap: 10px;
+    }
+
+    .standing-chip {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.15s ease;
+    }
+
+    .standing-chip.leader {
+      background: var(--gold-light);
+      border-color: rgba(217, 119, 6, 0.45);
+    }
+    .standing-chip.eliminated {
+      opacity: 0.6;
+      background: var(--bg-surface-2);
+      border-style: dashed;
+    }
+
+    .standing-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .standing-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .standing-badge {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: var(--radius-full);
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+    .badge-leader { background: var(--gold); color: #1c1202; }
+    .badge-out { background: var(--crimson); color: #ffffff; }
+
+    .standing-score {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin: 2px 0 6px;
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+    .standing-score span {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .progress-track {
+      height: 5px;
+      background: rgba(120, 130, 125, 0.22);
+      border-radius: var(--radius-full);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: var(--radius-full);
+      background: var(--emerald);
+      transition: width 0.35s ease, background 0.25s ease;
+    }
+    .progress-fill.warn { background: var(--gold); }
+    .progress-fill.danger { background: var(--crimson); }
+
+    /* Turn Counter Pill */
+    .table-meta-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .turn-widget {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      padding: 4px 6px 4px 12px;
+      border-radius: var(--radius-full);
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .turn-step-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: var(--radius-full);
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      font-weight: 800;
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .show-pill {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      background: var(--bg-pill);
+      color: var(--text-secondary);
+    }
+    .show-pill.ready {
+      background: var(--emerald-light);
+      color: var(--emerald);
+      border: 1px solid var(--emerald-border);
+    }
+
+    /* =====================================================================
+       PLAY TAB: ROUND INPUT ROWS
+       ===================================================================== */
+    .player-input-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .player-input-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+      background: var(--bg-surface-2);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .player-input-row.is-caller {
+      border-color: var(--gold);
+      background: var(--gold-light);
+    }
+
+    .pir-info {
+      min-width: 0;
+    }
+    .pir-name {
+      font-size: 15.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pir-total {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .pir-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .show-toggle {
+      min-height: 44px;
+      padding: 0 11px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .show-toggle.active {
+      background: var(--gold);
+      border-color: #b45309;
+      color: #1c1202;
+      box-shadow: 0 2px 8px rgba(217, 119, 6, 0.35);
+    }
+
+    .hand-input-wrap {
+      display: flex;
+      align-items: center;
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-strong);
+      border-radius: 11px;
+      overflow: hidden;
+      height: 44px;
+    }
+    .hand-input-wrap:focus-within {
+      border-color: var(--emerald);
+      box-shadow: 0 0 0 3px rgba(15, 81, 50, 0.14);
+    }
+
+    .hand-input {
+      width: 62px;
+      height: 100%;
+      border: none;
+      background: transparent;
+      text-align: center;
+      font-size: 18px;
+      font-weight: 800;
+      outline: none;
+      -moz-appearance: textfield;
+    }
+    .hand-input::-webkit-outer-spin-button,
+    .hand-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .calc-trigger-btn {
+      width: 40px;
+      height: 44px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-surface);
+      color: var(--emerald);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .calc-trigger-btn:hover { background: var(--emerald-light); }
+
+    @media (max-width: 440px) {
+      .player-input-row {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+      .pir-controls {
+        justify-content: space-between;
+      }
+      .hand-input { width: 72px; }
+    }
+
+    /* Live Outcome Preview Banner */
+    .preview-banner {
+      margin-top: 14px;
+      border-radius: var(--radius-md);
+      padding: 13px 14px;
+      border: 1.5px solid var(--border);
+      background: var(--bg-surface-2);
+    }
+    .preview-banner.good {
+      background: var(--emerald-light);
+      border-color: var(--emerald-border);
+    }
+    .preview-banner.wrong {
+      background: var(--crimson-light);
+      border-color: rgba(220, 38, 38, 0.35);
+    }
+
+    .preview-headline {
+      font-size: 14px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .preview-banner.good .preview-headline { color: var(--emerald); }
+    .preview-banner.wrong .preview-headline { color: var(--crimson-text); }
+
+    .preview-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .p-chip {
+      font-size: 12px;
+      font-weight: 700;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-full);
+      padding: 3px 10px;
+    }
+    .p-chip.zero {
+      border-color: var(--emerald-border);
+      color: var(--emerald);
+    }
+    .p-chip.penalty {
+      border-color: rgba(220, 38, 38, 0.45);
+      color: var(--crimson-text);
+    }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .action-row-sub {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .manual-row-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-top: 10px;
+      cursor: pointer;
+    }
+
+    /* =====================================================================
+       SCOREBOARD TAB: MATRIX TABLE
+       ===================================================================== */
+    .table-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+    }
+
+    table.score-matrix {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 420px;
+      font-size: 13.5px;
+    }
+
+    .score-matrix th,
+    .score-matrix td {
+      padding: 10px 10px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .score-matrix thead th {
+      background: var(--bg-surface-2);
+      font-weight: 800;
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+
+    .score-matrix .sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: var(--bg-surface);
+      text-align: left;
+      font-weight: 700;
+      border-right: 1px solid var(--border);
+      min-width: 96px;
+    }
+    .score-matrix thead .sticky-col {
+      background: var(--bg-surface-2);
+      z-index: 3;
+    }
+
+    .score-matrix tbody tr {
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+    .score-matrix tbody tr:hover td {
+      background: var(--bg-surface-2);
+    }
+    .score-matrix tbody tr:hover .sticky-col {
+      background: var(--bg-surface-2);
+    }
+
+    .score-matrix tfoot td {
+      background: var(--bg-surface-2);
+      font-weight: 800;
+      font-size: 15px;
+      border-top: 2px solid var(--border-strong);
+      border-bottom: none;
+    }
+    .score-matrix tfoot .sticky-col {
+      background: var(--bg-surface-2);
+    }
+
+    .delta-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      min-width: 34px;
+      padding: 2px 7px;
+      border-radius: var(--radius-full);
+      font-weight: 800;
+      font-size: 12.5px;
+    }
+    .delta-pill.zero { background: var(--emerald-light); color: var(--emerald); }
+    .delta-pill.penalty { background: var(--crimson-light); color: var(--crimson-text); }
+    .delta-pill.out-mark { outline: 2px solid var(--crimson); outline-offset: 1px; }
+
+    .out-tag {
+      display: block;
+      font-size: 9px;
+      font-weight: 800;
+      color: var(--crimson);
+      margin-top: 1px;
+    }
+
+    /* =====================================================================
+       VOICE & RULES TABS: FORM CONTROLS & PILLS
+       ===================================================================== */
+    .setting-group {
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .setting-group:first-child { padding-top: 0; }
+    .setting-group:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .setting-label {
+      font-size: 14px;
+      font-weight: 800;
+      margin-bottom: 4px;
+      display: block;
+    }
+    .setting-desc {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin: 0 0 10px;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .choice-pill {
+      min-height: 40px;
+      padding: 0 14px;
+      border-radius: var(--radius-full);
+      background: var(--bg-surface-2);
+      border: 1.5px solid var(--border-strong);
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      transition: all 0.12s ease;
+    }
+    .choice-pill.active {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #ffffff;
+    }
+    [data-theme="dark"] .choice-pill.active {
+      color: #052e16;
+    }
+
+    .num-input, .text-input, .select-input {
+      min-height: 42px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-strong);
+      background: var(--bg-surface);
+      font-size: 14.5px;
+      font-weight: 600;
+      outline: none;
+    }
+    .num-input:focus, .text-input:focus, .select-input:focus {
+      border-color: var(--emerald);
+    }
+    .num-input-sm { width: 84px; text-align: center; }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 48px;
+      height: 28px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: var(--border-strong);
+      transition: 0.2s;
+      border-radius: 34px;
+    }
+    .slider::before {
+      position: absolute;
+      content: "";
+      height: 22px;
+      width: 22px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #ffffff;
+      transition: 0.2s;
+      border-radius: 50%;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    }
+    .switch input:checked + .slider { background-color: var(--emerald); }
+    .switch input:checked + .slider::before { transform: translateX(20px); }
+
+    .range-slider {
+      width: 100%;
+      accent-color: var(--emerald);
+      height: 6px;
+    }
+
+    .script-preview {
+      background: var(--bg-surface-2);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+
+    .info-note {
+      background: var(--emerald-light);
+      border: 1px solid var(--emerald-border);
+      color: var(--emerald);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-top: 10px;
+    }
+
+    /* Player Management List */
+    .pm-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .pm-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 8px 10px;
+    }
+    .pm-name-input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 6px 8px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .pm-name-input:focus {
+      background: var(--bg-surface);
+      border-color: var(--emerald);
+      outline: none;
+    }
+
+    /* =====================================================================
+       MODALS (CARD CALCULATOR, EDIT ROUND, GAME OVER)
+       ===================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(10, 20, 15, 0.58);
+      backdrop-filter: blur(3px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 12px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    @media (min-width: 600px) {
+      .modal-backdrop { align-items: center; }
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-lg);
+      max-height: 92vh;
+      overflow-y: auto;
+      animation: popUp 0.2s ease;
+    }
+
+    @keyframes popUp {
+      from { opacity: 0; transform: translateY(16px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Card Calculator Grid */
+    .calc-display {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .calc-sum {
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--emerald);
+    }
+    .calc-tray {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      flex: 1;
+    }
+    .mini-card {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 34px;
+      padding: 0 6px;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #1c2421;
+      border: 1px solid #cbd5e1;
+      font-weight: 800;
+      font-size: 13px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+    }
+    .mini-card.joker { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .playing-card-btn {
+      min-height: 58px;
+      border-radius: 12px;
+      background: #ffffff;
+      color: #1c2421;
+      border: 1.5px solid #cbd5e1;
+      box-shadow: 0 2px 0 #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      font-weight: 900;
+      font-size: 18px;
+      transition: transform 0.08s ease;
+    }
+    .playing-card-btn:active {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+    .playing-card-btn small {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #64748b;
+    }
+    .playing-card-btn.joker-btn {
+      grid-column: span 2;
+      background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+      border-color: #f59e0b;
+      box-shadow: 0 2px 0 #d97706;
+      color: #78350f;
+    }
+    .card-count-badge {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      background: #0f5132;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      min-width: 20px;
+      height: 20px;
+      border-radius: var(--radius-full);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 5px;
+    }
+
+    /* Confetti animation for Game Over */
+    .confetti-box {
+      position: relative;
+      overflow: hidden;
+      text-align: center;
+      padding: 12px 0;
+    }
+    .confetti-piece {
+      position: absolute;
+      width: 8px;
+      height: 12px;
+      top: -16px;
+      opacity: 0.9;
+      animation: fall linear infinite;
+    }
+    @keyframes fall {
+      to { transform: translateY(340px) rotate(540deg); opacity: 0; }
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 92px;
+      transform: translateX(-50%) translateY(16px);
+      background: #13241d;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: var(--radius-full);
+      font-size: 13.5px;
+      font-weight: 700;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 80;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    @media (min-width: 720px) {
+      .toast { bottom: 26px; }
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--text-muted);
+    }
+    .empty-suits {
+      font-size: 24px;
+      letter-spacing: 6px;
+      margin-bottom: 8px;
+      opacity: 0.6;
+    }
+
+    /* Archive cards */
+    .archive-item {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      margin-top: 8px;
+    }
+    .archive-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 800;
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+    .archive-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Persistent Header -->
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">♠</div>
+          <div class="brand-text">
+            <div class="brand-title-row">
+              <span class="brand-title">Least Count</span>
+              <span class="round-badge" id="headerRoundBadge">Round 1</span>
+            </div>
+            <div class="rules-pill" id="headerRulesPill">Penalty 50 • Out ≥200 • J/Q/K = 10</div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" id="hdrReadBtn" title="Read standings aloud" aria-label="Read standings aloud">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          </button>
+          <button class="icon-btn" id="hdrMuteBtn" title="Toggle voice & sound" aria-label="Toggle voice and sound">
+            <svg id="hdrMuteIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+          </button>
+          <button class="icon-btn" id="hdrThemeBtn" title="Toggle Light/Dark theme" aria-label="Toggle theme">
+            <svg id="hdrThemeIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Desktop Top Segmented Nav -->
+    <nav class="desktop-nav" aria-label="Primary navigation">
+      <div class="desktop-nav-inner">
+        <button class="nav-btn active" data-tab="play">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="12" height="16" rx="2"/><path d="M9 4v-1a1 1 0 0 1 1-1h9a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-1"/></svg>
+          Play
+        </button>
+        <button class="nav-btn" data-tab="scoreboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h18v18H3z"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+          Scoreboard
+        </button>
+        <button class="nav-btn" data-tab="voice">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          Voice
+        </button>
+        <button class="nav-btn" data-tab="rules">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Rules
+        </button>
+      </div>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="main-container">
+      <!-- ==================== TAB 1: PLAY ==================== -->
+      <section class="tab-panel active" id="tab-play">
+        <!-- Live Standings Strip -->
+        <div class="card">
+          <div class="card-header" style="margin-bottom:10px;">
+            <div>
+              <h2 class="card-title">Live Standings</h2>
+              <p class="card-subtitle" id="standingsSubtitle">Lowest score leads • Knockout at ≥200</p>
+            </div>
+            <button class="btn btn-secondary btn-sm" id="playReadStandingsBtn">
+              🔊 Read Standings
+            </button>
+          </div>
+          <div class="standings-strip" id="standingsStrip"></div>
+        </div>
+
+        <!-- Round Entry Card -->
+        <div class="card" id="roundEntryCard">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="roundCardTitle">Round 1 Entry</h2>
+              <p class="card-subtitle">Enter each player's hand total &amp; tap <strong>Show</strong> on the caller</p>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn-link" id="demoGoodBtn" title="Fill a demo Good Call hand">Demo Good</button>
+              <button class="btn-link" id="demoWrongBtn" title="Fill a demo Wrong Call hand">Demo Wrong</button>
+            </div>
+          </div>
+
+          <!-- Table Turn Counter -->
+          <div class="table-meta-bar">
+            <div class="turn-widget">
+              <span>Turn: <strong id="turnCountVal">1</strong></span>
+              <button class="turn-step-btn" id="turnMinusBtn" aria-label="Decrease turn">−</button>
+              <button class="turn-step-btn" id="turnPlusBtn" aria-label="Increase turn">+</button>
+              <button class="btn-link" id="turnResetBtn" style="font-size:11.5px; padding:2px 6px;">Reset</button>
+            </div>
+            <span class="show-pill" id="showAllowedPill">Min 3 turns before Show</span>
+          </div>
+
+          <!-- Active Player Input Rows -->
+          <div class="player-input-list" id="playerInputList"></div>
+
+          <label class="manual-row-toggle">
+            <input type="checkbox" id="noCallerCheckbox" style="width:18px; height:18px; accent-color:var(--emerald);" />
+            No caller (manual raw entry — add typed points directly)
+          </label>
+
+          <!-- Live Outcome Preview Banner -->
+          <div class="preview-banner" id="previewBanner">
+            <div class="preview-headline" id="previewHeadline">Enter hand totals to preview scoring</div>
+            <div class="preview-chips" id="previewChips"></div>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="action-row">
+            <button class="btn btn-primary" id="saveRoundBtn">
+              Save Round &amp; Announce
+            </button>
+            <div class="action-row-sub">
+              <button class="btn btn-secondary" id="undoRoundBtn" disabled>
+                ↩ Undo Last Round
+              </button>
+              <button class="btn btn-secondary" id="clearInputsBtn">
+                Clear Inputs
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: SCOREBOARD ==================== -->
+      <section class="tab-panel" id="tab-scoreboard">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Scoreboard Matrix</h2>
+              <p class="card-subtitle">Tap any round row to edit or delete &amp; recalculate totals</p>
+            </div>
+            <button class="btn btn-primary btn-sm" id="shareResultsBtn">
+              📋 Share Results
+            </button>
+          </div>
+          <div id="scoreboardContainer"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header" style="margin-bottom:4px;">
+            <div>
+              <h2 class="card-title">Match Archive</h2>
+              <p class="card-subtitle">Completed games saved locally on this device</p>
+            </div>
+            <button class="btn-link" id="toggleArchiveBtn">Show</button>
+          </div>
+          <div id="archiveContainer" style="display:none;"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: VOICE ==================== -->
+      <section class="tab-panel" id="tab-voice">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Voice &amp; Audio Host</h2>
+              <p class="card-subtitle">100% offline device Text-to-Speech + Web Audio SFX</p>
+            </div>
+            <span class="show-pill ready" id="ttsSupportBadge">TTS Ready</span>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <div class="setting-label" style="margin:0;">Auto-Announce on Save Round</div>
+              <div class="setting-desc" style="margin:0;">Speaks result immediately when you tap Save Round</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="optAutoAnnounce" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <div class="setting-label" style="margin:0;">Read Running Totals After Round</div>
+              <div class="setting-desc" style="margin:0;">Appends standings summary after round deltas</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="optReadTotals" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <div class="setting-label" style="margin:0;">Sound Effects (Web Audio)</div>
+              <div class="setting-desc" style="margin:0;">Chimes, buzzer, card clicks &amp; victory fanfare</div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="optSfx" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="setting-group" style="margin-top:8px;">
+            <span class="setting-label">Announcement Style</span>
+            <div class="pill-row">
+              <button class="choice-pill active" data-voice-style="concise">Concise</button>
+              <button class="choice-pill" data-voice-style="dramatic">Dramatic Table Host</button>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <label class="setting-label" for="voiceSelect">Voice Picker</label>
+            <p class="setting-desc">On-device offline voices are prioritized and badged.</p>
+            <select class="select-input" id="voiceSelect" style="width:100%;"></select>
+          </div>
+
+          <div class="setting-group">
+            <label class="setting-label" for="rateSlider">Speech Rate: <span id="rateVal">1.0×</span></label>
+            <input type="range" class="range-slider" id="rateSlider" min="0.7" max="1.4" step="0.05" value="1.0" />
+          </div>
+
+          <div class="setting-group">
+            <label class="setting-label" for="pitchSlider">Speech Pitch: <span id="pitchVal">1.0</span></label>
+            <input type="range" class="range-slider" id="pitchSlider" min="0.8" max="1.2" step="0.05" value="1.0" />
+          </div>
+
+          <div class="setting-group">
+            <span class="setting-label">Live Script Preview</span>
+            <div class="script-preview" id="scriptPreview"></div>
+            <div class="pill-row" style="margin-top:12px;">
+              <button class="btn btn-primary btn-sm" id="testVoiceBtn">Test Voice</button>
+              <button class="btn btn-secondary btn-sm" id="voiceReadStandingsBtn">Read Standings</button>
+              <button class="btn btn-secondary btn-sm" id="voiceReadLastBtn">Read Last Round</button>
+              <button class="btn btn-danger btn-sm" id="stopVoiceBtn">Stop</button>
+            </div>
+            <div class="info-note">
+              📱 <strong>iOS Safari Tip:</strong> Tapping “Test Voice” or “Save Round” unlocks speech using your device’s built-in offline voices (zero data or API cost).
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: RULES & SETUP ==================== -->
+      <section class="tab-panel" id="tab-rules">
+        <!-- Player Management -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Players</h2>
+              <p class="card-subtitle">Tap a name to rename inline, or re-enter eliminated players</p>
+            </div>
+            <button class="btn-link" id="clearPlayersBtn" style="color:var(--crimson);">Clear Players</button>
+          </div>
+
+          <div class="pm-list" id="playerManagerList"></div>
+
+          <form id="addPlayerForm" style="display:flex; gap:8px;">
+            <input type="text" class="text-input" id="newPlayerInput" placeholder="Add player name..." maxlength="20" style="flex:1;" />
+            <button type="submit" class="btn btn-primary btn-sm" style="min-height:42px; padding:0 16px;">+ Add</button>
+          </form>
+        </div>
+
+        <!-- House Rules -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">House Rules</h2>
+              <p class="card-subtitle">Changing rules recalculates all standings immediately</p>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <span class="setting-label">Wrong-Call Penalty</span>
+            <p class="setting-desc">Points added to the player who called Show incorrectly.</p>
+            <div class="pill-row">
+              <button class="choice-pill" data-penalty="25">25</button>
+              <button class="choice-pill" data-penalty="30">30</button>
+              <button class="choice-pill" data-penalty="40">40</button>
+              <button class="choice-pill" data-penalty="50">50</button>
+              <input type="number" class="num-input num-input-sm" id="customPenaltyInput" min="1" max="200" placeholder="Custom" />
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <span class="setting-label">Wrong-Call Scoring Mode</span>
+            <div class="pill-row">
+              <button class="choice-pill" data-wrong-mode="lowest_zero_others_hand">Lowest get 0, others keep hand</button>
+              <button class="choice-pill" data-wrong-mode="all_others_zero">All others get 0</button>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <span class="setting-label">Tie on Call Rule</span>
+            <div class="pill-row">
+              <button class="choice-pill" data-tie-rule="good_if_no_lower">No one lower = Good Call</button>
+              <button class="choice-pill" data-tie-rule="tie_is_wrong">Tie = Wrong Call</button>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <span class="setting-label">Game Mode</span>
+            <div class="pill-row" style="margin-bottom:10px;">
+              <button class="choice-pill" data-game-mode="knockout">Knockout (Elimination)</button>
+              <button class="choice-pill" data-game-mode="league">League (Fixed Rounds)</button>
+            </div>
+
+            <div id="knockoutSettings">
+              <p class="setting-desc">Elimination Limit:</p>
+              <div class="pill-row" style="margin-bottom:10px;">
+                <button class="choice-pill" data-limit="100">100</button>
+                <button class="choice-pill" data-limit="150">150</button>
+                <button class="choice-pill" data-limit="200">200</button>
+                <button class="choice-pill" data-limit="250">250</button>
+                <input type="number" class="num-input num-input-sm" id="customLimitInput" min="20" max="1000" placeholder="Custom" />
+              </div>
+              <p class="setting-desc">Out Condition:</p>
+              <div class="pill-row">
+                <button class="choice-pill" data-out-cond="gte">≥ Limit (reaching puts you out)</button>
+                <button class="choice-pill" data-out-cond="gt">&gt; Limit (must exceed)</button>
+              </div>
+            </div>
+
+            <div id="leagueSettings" style="display:none;">
+              <label class="setting-desc" for="leagueRoundsInput">Total Rounds in League:</label>
+              <input type="number" class="num-input num-input-sm" id="leagueRoundsInput" min="1" max="50" value="10" />
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <span class="setting-label">J / Q / K Card Value (Calculator)</span>
+            <p class="setting-desc">Ace = 1 • 2–10 = face value • Joker / Round Wild = 0</p>
+            <div class="pill-row">
+              <button class="choice-pill" data-face-val="10">10 each</button>
+              <button class="choice-pill" data-face-val="111213">11 / 12 / 13</button>
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <label class="setting-label" for="minTurnsInput">Minimum Turns Before Show (Reminder)</label>
+            <input type="number" class="num-input num-input-sm" id="minTurnsInput" min="1" max="15" value="3" />
+          </div>
+        </div>
+
+        <!-- Game Controls & Backup -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Game Controls &amp; Backup</h2>
+          </div>
+          <div class="pill-row">
+            <button class="btn btn-primary btn-sm" id="newGameBtn">New Game (Keep Players)</button>
+            <button class="btn btn-gold btn-sm" id="loadSampleBtn">Load Sample Game (2 Rounds)</button>
+            <button class="btn btn-secondary btn-sm" id="exportJsonBtn">Export JSON</button>
+            <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+              Import JSON
+              <input type="file" id="importJsonInput" accept="application/json" style="display:none;" />
+            </label>
+            <button class="btn btn-danger btn-sm" id="resetAllBtn">Reset Everything</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Mobile Sticky Bottom Nav -->
+    <nav class="mobile-nav" aria-label="Mobile navigation">
+      <button class="nav-btn active" data-tab="play">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="12" height="16" rx="2"/><path d="M9 4v-1a1 1 0 0 1 1-1h9a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-1"/></svg>
+        Play
+      </button>
+      <button class="nav-btn" data-tab="scoreboard">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h18v18H3z"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
+        Board
+      </button>
+      <button class="nav-btn" data-tab="voice">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        Voice
+      </button>
+      <button class="nav-btn" data-tab="rules">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Rules
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== MODAL: QUICK CARD CALCULATOR ==================== -->
+  <div class="modal-backdrop" id="calcModal" role="dialog" aria-modal="true" aria-labelledby="calcModalTitle">
+    <div class="modal-sheet">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title" id="calcModalTitle">Quick Card Calculator</h3>
+          <p class="card-subtitle" id="calcModalSub">Tap cards in hand</p>
+        </div>
+        <button class="btn btn-secondary btn-sm" id="calcCloseBtn">✕</button>
+      </div>
+      <div class="calc-display">
+        <div class="calc-tray" id="calcTray">
+          <span style="font-size:13px; color:var(--text-muted);">Tap cards below…</span>
+        </div>
+        <div class="calc-sum" id="calcSum">0</div>
+      </div>
+      <div class="card-grid" id="calcCardGrid"></div>
+      <div style="display:grid; grid-template-columns: 1fr 1fr 2fr; gap:8px;">
+        <button class="btn btn-secondary btn-sm" id="calcUndoBtn">Undo</button>
+        <button class="btn btn-danger btn-sm" id="calcClearBtn">Clear</button>
+        <button class="btn btn-primary btn-sm" id="calcUseBtn">Use Total (0)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: EDIT ROUND ==================== -->
+  <div class="modal-backdrop" id="editRoundModal" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="card-header">
+        <h3 class="card-title" id="editRoundTitle">Edit Round</h3>
+        <button class="btn btn-secondary btn-sm" id="editRoundCloseBtn">✕</button>
+      </div>
+      <div id="editRoundFields" class="player-input-list" style="margin-bottom:14px;"></div>
+      <div style="display:flex; gap:8px; justify-content:space-between;">
+        <button class="btn btn-danger btn-sm" id="deleteRoundBtn">Delete Round</button>
+        <button class="btn btn-primary btn-sm" id="saveEditRoundBtn">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: GAME OVER / CHAMPION ==================== -->
+  <div class="modal-backdrop" id="gameOverModal" role="dialog" aria-modal="true">
+    <div class="modal-sheet confetti-box" id="gameOverSheet">
+      <div id="confettiLayer" aria-hidden="true"></div>
+      <div style="font-size:44px; margin-bottom:4px;">👑</div>
+      <h2 style="margin:0; font-size:24px; font-weight:900;" id="winnerNameText">Winner!</h2>
+      <p style="margin:4px 0 14px; color:var(--text-secondary); font-weight:600;" id="winnerSubText">Champion of Least Count</p>
+      <div id="podiumList" style="text-align:left; margin-bottom:16px;"></div>
+      <div style="display:grid; gap:8px;">
+        <button class="btn btn-primary" id="rematchBtn">Rematch (Same Players)</button>
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+          <button class="btn btn-secondary btn-sm" id="gameOverBoardBtn">View Scoreboard</button>
+          <button class="btn btn-secondary btn-sm" id="gameOverUndoBtn">Undo Last Round</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* =====================================================================
+       STATE & PERSISTENCE (100% OFFLINE LOCALSTORAGE)
+       ===================================================================== */
+    const STORAGE_KEY = 'least_count_scorekeeper_v1';
+
+    function uid() {
+      return 'id_' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
+    }
+
+    function defaultState() {
+      return {
+        theme: 'light',
+        players: [
+          { id: 'p_arjun', name: 'Arjun', manualOffset: 0 },
+          { id: 'p_priya', name: 'Priya', manualOffset: 0 },
+          { id: 'p_karthik', name: 'Karthik', manualOffset: 0 },
+          { id: 'p_meera', name: 'Meera', manualOffset: 0 }
+        ],
+        rounds: [], // { id, callerId, noCaller, hands: { playerId: number }, createdAt }
+        turnCount: 1,
+        archive: [], // completed game snapshots
+        rules: {
+          penalty: 50,
+          wrongMode: 'lowest_zero_others_hand', // or 'all_others_zero'
+          tieRule: 'good_if_no_lower', // or 'tie_is_wrong'
+          gameMode: 'knockout', // or 'league'
+          limit: 200,
+          outCond: 'gte', // 'gte' (>=) or 'gt' (>)
+          leagueRounds: 10,
+          faceValueMode: '10', // '10' or '111213'
+          minTurns: 3
+        },
+        voice: {
+          autoAnnounce: true,
+          readTotals: true,
+          sfx: true,
+          muted: false,
+          style: 'concise', // 'concise' or 'dramatic'
+          voiceURI: '',
+          rate: 1.0,
+          pitch: 1.0
+        },
+        // Transient UI state (not critical to persist but fine)
+        draftHands: {},
+        draftCallerId: 'p_arjun',
+        draftNoCaller: false,
+        gameOverDismissed: false
+      };
+    }
+
+    let state = loadState();
+    let availableVoices = [];
+    let activeCalcPlayerId = null;
+    let calcCards = [];
+    let editingRoundId = null;
+    let audioCtx = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        const parsed = JSON.parse(raw);
+        const def = defaultState();
+        return {
+          ...def,
+          ...parsed,
+          rules: { ...def.rules, ...(parsed.rules || {}) },
+          voice: { ...def.voice, ...(parsed.voice || {}) }
+        };
+      } catch (e) {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        // Ignore quota/storage errors safely
+      }
+    }
+
+    /* =====================================================================
+       WEB AUDIO API SOUND EFFECTS (ZERO EXTERNAL MP3s)
+       ===================================================================== */
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type = 'sine', vol = 0.08, delay = 0) {
+      if (!state.voice.sfx || state.voice.muted) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+        gain.gain.setValueAtTime(0.0001, ctx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(vol, ctx.currentTime + delay + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + delay);
+        osc.stop(ctx.currentTime + delay + duration + 0.02);
+      } catch (e) {}
+    }
+
+    const SFX = {
+      tap: () => playTone(520, 0.045, 'triangle', 0.05),
+      goodCall: () => {
+        playTone(523.25, 0.14, 'triangle', 0.09, 0);
+        playTone(659.25, 0.14, 'triangle', 0.09, 0.09);
+        playTone(783.99, 0.24, 'triangle', 0.1, 0.18);
+      },
+      wrongCall: () => {
+        playTone(260, 0.18, 'sawtooth', 0.06, 0);
+        playTone(195, 0.3, 'sawtooth', 0.065, 0.16);
+      },
+      eliminated: () => {
+        playTone(300, 0.15, 'square', 0.04, 0);
+        playTone(180, 0.35, 'sawtooth', 0.05, 0.14);
+      },
+      victory: () => {
+        playTone(523.25, 0.14, 'triangle', 0.09, 0);
+        playTone(659.25, 0.14, 'triangle', 0.09, 0.11);
+        playTone(783.99, 0.14, 'triangle', 0.09, 0.22);
+        playTone(1046.5, 0.42, 'triangle', 0.11, 0.33);
+      }
+    };
+
+    /* =====================================================================
+       ROBUST WEB SPEECH API (iOS SAFARI & CHROME SAFE)
+       ===================================================================== */
+    function isTtsSupported() {
+      return typeof window !== 'undefined' && 'speechSynthesis' in window;
+    }
+
+    function sanitizeSpeech(text) {
+      // Strip < and > to avoid Apple voice rendering bugs
+      return String(text || '').replace(/[<>]/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
+    function loadVoices() {
+      if (!isTtsSupported()) return;
+      try {
+        availableVoices = window.speechSynthesis.getVoices() || [];
+      } catch (e) {
+        availableVoices = [];
+      }
+      populateVoiceSelect();
+    }
+
+    function pickDefaultVoice() {
+      if (!availableVoices.length) return null;
+      if (state.voice.voiceURI) {
+        const chosen = availableVoices.find(v => v.voiceURI === state.voice.voiceURI);
+        if (chosen) return chosen;
+      }
+      // Prefer local on-device en-IN, then any en-IN, then local English, then any English
+      return (
+        availableVoices.find(v => v.localService && /^en-IN/i.test(v.lang)) ||
+        availableVoices.find(v => /^en-IN/i.test(v.lang)) ||
+        availableVoices.find(v => v.localService && /^en/i.test(v.lang)) ||
+        availableVoices.find(v => /^en/i.test(v.lang)) ||
+        availableVoices[0]
+      );
+    }
+
+    function populateVoiceSelect() {
+      const sel = document.getElementById('voiceSelect');
+      const badge = document.getElementById('ttsSupportBadge');
+      if (!isTtsSupported()) {
+        badge.textContent = 'Unsupported';
+        badge.className = 'show-pill';
+        sel.innerHTML = '<option>Speech synthesis not supported in this browser</option>';
+        sel.disabled = true;
+        return;
+      }
+      badge.textContent = 'TTS Ready';
+      badge.className = 'show-pill ready';
+      sel.disabled = false;
+
+      const sorted = [...availableVoices].sort((a, b) => {
+        const aEnIn = /^en-IN/i.test(a.lang) ? 2 : /^en/i.test(a.lang) ? 1 : 0;
+        const bEnIn = /^en-IN/i.test(b.lang) ? 2 : /^en/i.test(b.lang) ? 1 : 0;
+        if (aEnIn !== bEnIn) return bEnIn - aEnIn;
+        if (a.localService !== b.localService) return a.localService ? -1 : 1;
+        return a.name.localeCompare(b.name);
+      });
+
+      const currentURI = (pickDefaultVoice() || {}).voiceURI || '';
+      sel.innerHTML = sorted.length
+        ? sorted.map(v => {
+            const tag = v.localService ? ' • Offline' : '';
+            const selAttr = v.voiceURI === currentURI ? 'selected' : '';
+            return `<option value="${escapeHtml(v.voiceURI)}" ${selAttr}>${escapeHtml(v.name)} (${escapeHtml(v.lang)})${tag}</option>`;
+          }).join('')
+        : '<option value="">Default Device Voice</option>';
+    }
+
+    function speakQueue(lines) {
+      if (!isTtsSupported() || state.voice.muted) return;
+      const cleanLines = lines.map(sanitizeSpeech).filter(Boolean);
+      if (!cleanLines.length) return;
+      try {
+        window.speechSynthesis.cancel();
+        const voice = pickDefaultVoice();
+        cleanLines.forEach(line => {
+          const u = new SpeechSynthesisUtterance(line);
+          if (voice) u.voice = voice;
+          u.rate = Number(state.voice.rate) || 1.0;
+          u.pitch = Number(state.voice.pitch) || 1.0;
+          u.onerror = (ev) => {
+            if (ev && (ev.error === 'interrupted' || ev.error === 'canceled')) return;
+          };
+          window.speechSynthesis.speak(u);
+        });
+      } catch (e) {}
+    }
+
+    function stopSpeaking() {
+      if (!isTtsSupported()) return;
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+
+    /* =====================================================================
+       CORE SCORING & RECALCULATION ENGINE
+       ===================================================================== */
+    function isOverLimit(total) {
+      if (state.rules.gameMode !== 'knockout') return false;
+      return state.rules.outCond === 'gt'
+        ? total > state.rules.limit
+        : total >= state.rules.limit;
+    }
+
+    /**
+     * Evaluate a single round given active player IDs, raw hands, callerId, noCaller.
+     * Returns { outcome, deltas, lowestIds, beatenByIds, callerName, callerHand }
+     */
+    function evaluateRound(activeIds, hands, callerId, noCaller, rules) {
+      const deltas = {};
+      if (noCaller || !callerId || !activeIds.includes(callerId)) {
+        activeIds.forEach(id => {
+          const v = Math.max(0, Math.round(Number(hands[id]) || 0));
+          deltas[id] = v;
+        });
+        return { outcome: 'manual', deltas, lowestIds: [], beatenByIds: [] };
+      }
+
+      const cleanHands = {};
+      activeIds.forEach(id => {
+        cleanHands[id] = Math.max(0, Math.round(Number(hands[id]) || 0));
+      });
+
+      const callerHand = cleanHands[callerId];
+      let minHand = Infinity;
+      activeIds.forEach(id => {
+        if (cleanHands[id] < minHand) minHand = cleanHands[id];
+      });
+
+      const lowestIds = activeIds.filter(id => cleanHands[id] === minHand);
+      const othersLower = activeIds.filter(id => id !== callerId && cleanHands[id] < callerHand);
+      const othersEqual = activeIds.filter(id => id !== callerId && cleanHands[id] === callerHand);
+
+      const isGoodCall = rules.tieRule === 'tie_is_wrong'
+        ? (othersLower.length === 0 && othersEqual.length === 0)
+        : (othersLower.length === 0);
+
+      if (isGoodCall) {
+        activeIds.forEach(id => {
+          deltas[id] = id === callerId ? 0 : cleanHands[id];
+        });
+        return {
+          outcome: 'good',
+          deltas,
+          lowestIds: [callerId],
+          beatenByIds: [],
+          callerHand,
+          minHand
+        };
+      } else {
+        const beatenByIds = othersLower.length > 0 ? othersLower : othersEqual;
+        activeIds.forEach(id => {
+          if (id === callerId) {
+            deltas[id] = rules.penalty;
+          } else if (rules.wrongMode === 'all_others_zero') {
+            deltas[id] = 0;
+          } else {
+            deltas[id] = cleanHands[id] === minHand ? 0 : cleanHands[id];
+          }
+        });
+        return {
+          outcome: 'wrong',
+          deltas,
+          lowestIds,
+          beatenByIds,
+          callerHand,
+          minHand
+        };
+      }
+    }
+
+    /**
+     * Recompute the entire match history from scratch using current rules.
+     */
+    function computeMatch() {
+      const totals = {};
+      const eliminated = {}; // playerId -> roundIndex (1-based) or null
+      state.players.forEach(p => {
+        totals[p.id] = Number(p.manualOffset) || 0;
+        eliminated[p.id] = isOverLimit(totals[p.id]) ? 0 : null;
+      });
+
+      const roundResults = [];
+      state.rounds.forEach((r, idx) => {
+        const activeIds = state.players
+          .filter(p => eliminated[p.id] === null)
+          .map(p => p.id);
+
+        // If a player was re-entered after an old round, fallback to keys present in round
+        const evalIds = activeIds.filter(id => r.hands && Object.prototype.hasOwnProperty.call(r.hands, id));
+        const finalIds = evalIds.length > 0 ? evalIds : activeIds;
+
+        const ev = evaluateRound(finalIds, r.hands || {}, r.callerId, r.noCaller, state.rules);
+        const newlyEliminated = [];
+
+        finalIds.forEach(id => {
+          totals[id] = (totals[id] || 0) + (ev.deltas[id] || 0);
+          if (eliminated[id] === null && isOverLimit(totals[id])) {
+            eliminated[id] = idx + 1;
+            newlyEliminated.push(id);
+          }
+        });
+
+        roundResults.push({
+          ...r,
+          roundNumber: idx + 1,
+          ...ev,
+          newlyEliminated,
+          totalsAfter: { ...totals }
+        });
+      });
+
+      const activePlayers = state.players.filter(p => eliminated[p.id] === null);
+      const sortedStandings = [...state.players].sort((a, b) => {
+        const aOut = eliminated[a.id] !== null ? 1 : 0;
+        const bOut = eliminated[b.id] !== null ? 1 : 0;
+        if (aOut !== bOut) return aOut - bOut;
+        return totals[a.id] - totals[b.id];
+      });
+
+      let gameOver = false;
+      let winner = null;
+      if (state.players.length >= 2) {
+        if (state.rules.gameMode === 'knockout' && state.rounds.length > 0 && activePlayers.length <= 1) {
+          gameOver = true;
+          winner = activePlayers.length === 1
+            ? activePlayers[0]
+            : [...state.players].sort((a, b) => totals[a.id] - totals[b.id])[0];
+        } else if (state.rules.gameMode === 'league' && state.rounds.length >= state.rules.leagueRounds) {
+          gameOver = true;
+          winner = sortedStandings[0];
+        }
+      }
+
+      return { totals, eliminated, roundResults, activePlayers, sortedStandings, gameOver, winner };
+    }
+
+    function getPlayerName(id) {
+      const p = state.players.find(x => x.id === id);
+      return p ? p.name : 'Unknown';
+    }
+
+    /* =====================================================================
+       SCRIPT GENERATORS FOR VOICE READOUT
+       ===================================================================== */
+    function buildStandingsLines(computed) {
+      const active = computed.sortedStandings.filter(p => computed.eliminated[p.id] === null);
+      if (!active.length) return ['No active players on the board.'];
+      const lines = ['Current standings.'];
+      active.forEach(p => {
+        lines.push(`${p.name}, ${computed.totals[p.id]} points.`);
+      });
+      const out = computed.sortedStandings.filter(p => computed.eliminated[p.id] !== null);
+      if (out.length) {
+        lines.push(`Eliminated: ${out.map(p => p.name).join(', ')}.`);
+      }
+      return lines;
+    }
+
+    function buildRoundLines(roundRes, computed) {
+      if (!roundRes) return buildStandingsLines(computed);
+      const lines = [];
+      const caller = getPlayerName(roundRes.callerId);
+
+      if (roundRes.outcome === 'manual') {
+        lines.push(`Round ${roundRes.roundNumber} saved.`);
+        Object.keys(roundRes.deltas).forEach(id => {
+          lines.push(`${getPlayerName(id)}, plus ${roundRes.deltas[id]}.`);
+        });
+      } else if (roundRes.outcome === 'good') {
+        if (state.voice.style === 'dramatic') {
+          lines.push(`Show by ${caller} with ${roundRes.callerHand}! Great call! ${caller} gets zero!`);
+        } else {
+          lines.push(`Good call by ${caller}. ${caller}, zero.`);
+        }
+        Object.keys(roundRes.deltas).forEach(id => {
+          if (id !== roundRes.callerId) {
+            lines.push(`${getPlayerName(id)}, ${roundRes.deltas[id]}.`);
+          }
+        });
+      } else {
+        const beatName = getPlayerName(roundRes.beatenByIds[0]);
+        const beatVal = roundRes.hands[roundRes.beatenByIds[0]];
+        if (state.voice.style === 'dramatic') {
+          lines.push(`Show by ${caller}! Wait, wrong call! ${beatName} had only ${beatVal}! ${caller} takes a ${state.rules.penalty} point penalty!`);
+        } else {
+          lines.push(`Wrong call by ${caller}. ${caller}, ${state.rules.penalty} penalty.`);
+        }
+        if (state.rules.wrongMode === 'all_others_zero') {
+          lines.push('Everyone else gets zero.');
+        } else {
+          const zeros = roundRes.lowestIds.map(getPlayerName).join(' and ');
+          lines.push(`${zeros}, zero.`);
+        }
+      }
+
+      if (roundRes.newlyEliminated && roundRes.newlyEliminated.length) {
+        roundRes.newlyEliminated.forEach(id => {
+          lines.push(`${getPlayerName(id)} is eliminated!`);
+        });
+      }
+
+      if (computed.gameOver && computed.winner) {
+        lines.push(`Game over! The winner is ${computed.winner.name} with ${computed.totals[computed.winner.id]} points!`);
+      } else if (state.voice.readTotals) {
+        const leader = computed.sortedStandings.find(p => computed.eliminated[p.id] === null);
+        if (leader) {
+          lines.push(`Leader: ${leader.name} with ${computed.totals[leader.id]} points.`);
+        }
+      }
+      return lines;
+    }
+
+    /* =====================================================================
+       RENDERING
+       ===================================================================== */
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function renderAll() {
+      document.documentElement.setAttribute('data-theme', state.theme);
+      const computed = computeMatch();
+
+      // Header
+      const nextRound = state.rounds.length + 1;
+      document.getElementById('headerRoundBadge').textContent = computed.gameOver
+        ? 'Finished'
+        : `Round ${nextRound}`;
+
+      const outSym = state.rules.outCond === 'gt' ? '>' : '≥';
+      const faceTxt = state.rules.faceValueMode === '10' ? '10' : '11/12/13';
+      const modeTxt = state.rules.gameMode === 'league'
+        ? `League ${state.rules.leagueRounds} Rds`
+        : `Out ${outSym}${state.rules.limit}`;
+      document.getElementById('headerRulesPill').textContent =
+        `Penalty ${state.rules.penalty} • ${modeTxt} • J/Q/K = ${faceTxt}`;
+
+      // Mute button state
+      const muteBtn = document.getElementById('hdrMuteBtn');
+      muteBtn.classList.toggle('muted', state.voice.muted);
+
+      // Theme icon
+      document.getElementById('hdrThemeIcon').innerHTML = state.theme === 'dark'
+        ? '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>'
+        : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+
+      renderPlayTab(computed);
+      renderScoreboardTab(computed);
+      renderVoiceTab(computed);
+      renderRulesTab(computed);
+
+      if (computed.gameOver && !state.gameOverDismissed && state.rounds.length > 0) {
+        openGameOverModal(computed);
+      }
+    }
+
+    function renderPlayTab(computed) {
+      const outSym = state.rules.outCond === 'gt' ? '>' : '≥';
+      document.getElementById('standingsSubtitle').textContent = state.rules.gameMode === 'league'
+        ? `League Mode • Round ${Math.min(state.rounds.length + 1, state.rules.leagueRounds)} of ${state.rules.leagueRounds}`
+        : `Lowest score leads • Knockout at ${outSym}${state.rules.limit}`;
+
+      const activeMin = computed.activePlayers.length
+        ? Math.min(...computed.activePlayers.map(p => computed.totals[p.id]))
+        : 0;
+
+      const strip = document.getElementById('standingsStrip');
+      strip.innerHTML = computed.sortedStandings.map(p => {
+        const total = computed.totals[p.id];
+        const isOut = computed.eliminated[p.id] !== null;
+        const isLeader = !isOut && total === activeMin && computed.activePlayers.length > 0;
+        const pct = state.rules.gameMode === 'knockout'
+          ? Math.min(100, Math.round((total / Math.max(1, state.rules.limit)) * 100))
+          : Math.min(100, Math.round((total / Math.max(1, 150)) * 100));
+        const fillCls = pct >= 85 ? 'danger' : pct >= 65 ? 'warn' : '';
+
+        return `
+          <div class="standing-chip ${isLeader ? 'leader' : ''} ${isOut ? 'eliminated' : ''}">
+            <div class="standing-top">
+              <span class="standing-name">${escapeHtml(p.name)}</span>
+              ${isOut
+                ? '<span class="standing-badge badge-out">OUT</span>'
+                : isLeader
+                  ? '<span class="standing-badge badge-leader">★ Lead</span>'
+                  : ''}
+            </div>
+            <div class="standing-score">${total}<span>pts</span></div>
+            <div class="progress-track">
+              <div class="progress-fill ${fillCls}" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('roundCardTitle').textContent = `Round ${state.rounds.length + 1} Entry`;
+      document.getElementById('turnCountVal').textContent = state.turnCount;
+      const showPill = document.getElementById('showAllowedPill');
+      if (state.turnCount >= state.rules.minTurns) {
+        showPill.textContent = 'Show Allowed ✓';
+        showPill.className = 'show-pill ready';
+      } else {
+        showPill.textContent = `Min ${state.rules.minTurns} turns before Show`;
+        showPill.className = 'show-pill';
+      }
+
+      // Ensure valid draft caller
+      const activeIds = computed.activePlayers.map(p => p.id);
+      if (!activeIds.includes(state.draftCallerId)) {
+        state.draftCallerId = activeIds[0] || '';
+      }
+      document.getElementById('noCallerCheckbox').checked = !!state.draftNoCaller;
+
+      const listEl = document.getElementById('playerInputList');
+      if (!computed.activePlayers.length) {
+        listEl.innerHTML = `<div class="empty-state"><div class="empty-suits">♠ ♥ ♦ ♣</div>No active players left. Start a new game or re-enter players in Rules.</div>`;
+      } else {
+        listEl.innerHTML = computed.activePlayers.map(p => {
+          const isCaller = !state.draftNoCaller && state.draftCallerId === p.id;
+          const rawVal = state.draftHands[p.id] !== undefined ? state.draftHands[p.id] : '';
+          return `
+            <div class="player-input-row ${isCaller ? 'is-caller' : ''}">
+              <div class="pir-info">
+                <div class="pir-name">${isCaller ? '👑 ' : ''}${escapeHtml(p.name)}</div>
+                <div class="pir-total">Current total: ${computed.totals[p.id]} pts</div>
+              </div>
+              <div class="pir-controls">
+                ${!state.draftNoCaller ? `
+                  <button type="button" class="show-toggle ${isCaller ? 'active' : ''}" data-caller-id="${p.id}">
+                    👑 Show
+                  </button>` : ''}
+                <div class="hand-input-wrap">
+                  <input type="number" inputmode="numeric" min="0" max="150" placeholder="0"
+                    class="hand-input" data-hand-id="${p.id}" value="${escapeHtml(rawVal)}" aria-label="${escapeHtml(p.name)} hand total" />
+                </div>
+                <button type="button" class="calc-trigger-btn" data-calc-id="${p.id}" title="Open Card Calculator" aria-label="Card calculator for ${escapeHtml(p.name)}">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="8.01" y2="10"/><line x1="12" y1="10" x2="12.01" y2="10"/><line x1="16" y1="10" x2="16.01" y2="10"/><line x1="8" y1="14" x2="8.01" y2="14"/><line x1="12" y1="14" x2="12.01" y2="14"/><line x1="16" y1="14" x2="16.01" y2="14"/><line x1="8" y1="18" x2="8.01" y2="18"/><line x1="12" y1="18" x2="16" y2="18"/></svg>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('undoRoundBtn').disabled = state.rounds.length === 0;
+      document.getElementById('saveRoundBtn').disabled = computed.activePlayers.length < 2;
+      renderLivePreview(computed);
+    }
+
+    function renderLivePreview(computed) {
+      const banner = document.getElementById('previewBanner');
+      const headline = document.getElementById('previewHeadline');
+      const chips = document.getElementById('previewChips');
+      const activeIds = computed.activePlayers.map(p => p.id);
+
+      if (activeIds.length < 2) {
+        banner.className = 'preview-banner';
+        headline.textContent = 'Need at least 2 active players to score a round';
+        chips.innerHTML = '';
+        return;
+      }
+
+      const ev = evaluateRound(activeIds, state.draftHands, state.draftCallerId, state.draftNoCaller, state.rules);
+      if (ev.outcome === 'manual') {
+        banner.className = 'preview-banner';
+        headline.textContent = 'Manual raw entry — typed points will be added directly';
+      } else if (ev.outcome === 'good') {
+        banner.className = 'preview-banner good';
+        headline.textContent = `✓ GOOD CALL by ${getPlayerName(state.draftCallerId)} (${ev.callerHand}) — gets 0, others score their hands`;
+      } else {
+        banner.className = 'preview-banner wrong';
+        const beatName = getPlayerName(ev.beatenByIds[0]);
+        const beatVal = Math.max(0, Math.round(Number(state.draftHands[ev.beatenByIds[0]]) || 0));
+        const tail = state.rules.wrongMode === 'all_others_zero'
+          ? 'all others get 0'
+          : `${ev.lowestIds.map(getPlayerName).join(' & ')} get 0`;
+        headline.textContent = `⚠ WRONG CALL! ${beatName} (${beatVal}) beat ${getPlayerName(state.draftCallerId)} (${ev.callerHand}) — +${state.rules.penalty} penalty, ${tail}`;
+      }
+
+      chips.innerHTML = activeIds.map(id => {
+        const d = ev.deltas[id];
+        const nextTotal = computed.totals[id] + d;
+        const cls = d === 0 ? 'zero' : (ev.outcome === 'wrong' && id === state.draftCallerId ? 'penalty' : '');
+        const outMark = isOverLimit(nextTotal) ? ' OUT' : '';
+        return `<span class="p-chip ${cls}">${escapeHtml(getPlayerName(id))} +${d} → ${nextTotal}${outMark}</span>`;
+      }).join('');
+    }
+
+    function renderScoreboardTab(computed) {
+      const container = document.getElementById('scoreboardContainer');
+      if (!state.rounds.length) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-suits">♠ ♥ ♦ ♣</div>
+            No rounds recorded yet.<br/>Play a round in the <strong>Play</strong> tab or load the sample game in <strong>Rules</strong>.
+          </div>
+        `;
+      } else {
+        const headerCols = state.players.map(p => `<th>${escapeHtml(p.name)}</th>`).join('');
+        const bodyRows = computed.roundResults.map(r => {
+          const callerLabel = r.noCaller
+            ? '<span style="font-size:11px;color:var(--text-muted);">Manual</span>'
+            : `<span style="font-size:11px;color:var(--text-secondary);">👑 ${escapeHtml(getPlayerName(r.callerId))}</span>`;
+          const cells = state.players.map(p => {
+            if (!Object.prototype.hasOwnProperty.call(r.deltas, p.id)) {
+              return `<td style="color:var(--text-muted);">—</td>`;
+            }
+            const d = r.deltas[p.id];
+            const isPen = r.outcome === 'wrong' && p.id === r.callerId;
+            const isOut = r.newlyEliminated.includes(p.id);
+            const cls = isPen ? 'penalty' : (d === 0 ? 'zero' : '');
+            return `
+              <td>
+                <span class="delta-pill ${cls} ${isOut ? 'out-mark' : ''}">+${d}</span>
+                ${isOut ? '<span class="out-tag">OUT</span>' : ''}
+              </td>
+            `;
+          }).join('');
+          return `
+            <tr data-edit-round="${r.id}">
+              <td class="sticky-col">R${r.roundNumber}<br/>${callerLabel}</td>
+              ${cells}
+            </tr>
+          `;
+        }).join('');
+
+        const footerCols = state.players.map(p => {
+          const t = computed.totals[p.id];
+          const isOut = computed.eliminated[p.id] !== null;
+          return `<td style="${isOut ? 'color:var(--crimson);' : ''}">${t}${isOut ? '<span class="out-tag">OUT</span>' : ''}</td>`;
+        }).join('');
+
+        container.innerHTML = `
+          <div class="table-scroll">
+            <table class="score-matrix">
+              <thead><tr><th class="sticky-col">Round</th>${headerCols}</tr></thead>
+              <tbody>${bodyRows}</tbody>
+              <tfoot><tr><td class="sticky-col">Total</td>${footerCols}</tr></tfoot>
+            </table>
+          </div>
+        `;
+      }
+
+      // Render Archive
+      const arch = document.getElementById('archiveContainer');
+      if (!state.archive.length) {
+        arch.innerHTML = '<div class="empty-state" style="padding:14px;">No completed games archived yet.</div>';
+      } else {
+        arch.innerHTML = state.archive.map((a, idx) => `
+          <div class="archive-item">
+            <div class="archive-head">
+              <span>👑 ${escapeHtml(a.winner)}</span>
+              <span style="font-size:12px; color:var(--text-muted);">${escapeHtml(a.date)}</span>
+            </div>
+            <div class="archive-meta">${a.rounds} rounds • ${escapeHtml(a.rulesSummary)}</div>
+            <div style="font-size:12.5px; color:var(--text-secondary);">
+              ${a.scores.map(s => `${escapeHtml(s.name)}: <strong>${s.total}</strong>`).join(' • ')}
+            </div>
+          </div>
+        `).join('') + `<div style="margin-top:10px;text-align:right;"><button class="btn btn-danger btn-sm" id="clearArchiveBtn">Clear Archive</button></div>`;
+      }
+    }
+
+    function renderVoiceTab(computed) {
+      document.getElementById('optAutoAnnounce').checked = state.voice.autoAnnounce;
+      document.getElementById('optReadTotals').checked = state.voice.readTotals;
+      document.getElementById('optSfx').checked = state.voice.sfx;
+      document.getElementById('rateSlider').value = state.voice.rate;
+      document.getElementById('rateVal').textContent = `${Number(state.voice.rate).toFixed(2)}×`;
+      document.getElementById('pitchSlider').value = state.voice.pitch;
+      document.getElementById('pitchVal').textContent = `${Number(state.voice.pitch).toFixed(2)}`;
+
+      document.querySelectorAll('[data-voice-style]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.voiceStyle === state.voice.style);
+      });
+
+      const lastRes = computed.roundResults[computed.roundResults.length - 1];
+      const previewLines = lastRes ? buildRoundLines(lastRes, computed) : buildStandingsLines(computed);
+      document.getElementById('scriptPreview').textContent = previewLines.join(' ');
+    }
+
+    function renderRulesTab(computed) {
+      // Players manager
+      const pm = document.getElementById('playerManagerList');
+      pm.innerHTML = state.players.map((p, idx) => {
+        const isOut = computed.eliminated[p.id] !== null;
+        return `
+          <div class="pm-row">
+            <span style="font-size:12px; font-weight:800; color:var(--text-muted); width:20px;">#${idx + 1}</span>
+            <input type="text" class="pm-name-input" data-rename-id="${p.id}" value="${escapeHtml(p.name)}" maxlength="20" />
+            ${isOut ? `<button class="btn btn-gold btn-sm" style="min-height:34px;" data-reenter-id="${p.id}">Re-enter</button>` : ''}
+            <button class="btn btn-danger btn-sm" style="min-height:34px; padding:0 10px;" data-del-player-id="${p.id}" aria-label="Remove ${escapeHtml(p.name)}">✕</button>
+          </div>
+        `;
+      }).join('');
+
+      // Rules pills
+      document.querySelectorAll('[data-penalty]').forEach(b => b.classList.toggle('active', Number(b.dataset.penalty) === state.rules.penalty));
+      document.getElementById('customPenaltyInput').value = [25, 30, 40, 50].includes(state.rules.penalty) ? '' : state.rules.penalty;
+
+      document.querySelectorAll('[data-wrong-mode]').forEach(b => b.classList.toggle('active', b.dataset.wrongMode === state.rules.wrongMode));
+      document.querySelectorAll('[data-tie-rule]').forEach(b => b.classList.toggle('active', b.dataset.tieRule === state.rules.tieRule));
+      document.querySelectorAll('[data-game-mode]').forEach(b => b.classList.toggle('active', b.dataset.gameMode === state.rules.gameMode));
+
+      document.getElementById('knockoutSettings').style.display = state.rules.gameMode === 'knockout' ? 'block' : 'none';
+      document.getElementById('leagueSettings').style.display = state.rules.gameMode === 'league' ? 'block' : 'none';
+
+      document.querySelectorAll('[data-limit]').forEach(b => b.classList.toggle('active', Number(b.dataset.limit) === state.rules.limit));
+      document.getElementById('customLimitInput').value = [100, 150, 200, 250].includes(state.rules.limit) ? '' : state.rules.limit;
+      document.querySelectorAll('[data-out-cond]').forEach(b => b.classList.toggle('active', b.dataset.outCond === state.rules.outCond));
+      document.getElementById('leagueRoundsInput').value = state.rules.leagueRounds;
+
+      document.querySelectorAll('[data-face-val]').forEach(b => b.classList.toggle('active', b.dataset.faceVal === state.rules.faceValueMode));
+      document.getElementById('minTurnsInput').value = state.rules.minTurns;
+    }
+
+    /* =====================================================================
+       CARD CALCULATOR MODAL
+       ===================================================================== */
+    function getCardDefs() {
+      const f = state.rules.faceValueMode === '111213';
+      return [
+        { label: 'A', val: 1 },
+        { label: '2', val: 2 },
+        { label: '3', val: 3 },
+        { label: '4', val: 4 },
+        { label: '5', val: 5 },
+        { label: '6', val: 6 },
+        { label: '7', val: 7 },
+        { label: '8', val: 8 },
+        { label: '9', val: 9 },
+        { label: '10', val: 10 },
+        { label: 'J', val: f ? 11 : 10 },
+        { label: 'Q', val: f ? 12 : 10 },
+        { label: 'K', val: f ? 13 : 10 },
+        { label: 'Joker / Wild', val: 0, isJoker: true }
+      ];
+    }
+
+    function openCardCalc(playerId) {
+      activeCalcPlayerId = playerId;
+      calcCards = [];
+      document.getElementById('calcModalTitle').textContent = `${getPlayerName(playerId)}'s Hand`;
+      renderCardCalc();
+      document.getElementById('calcModal').classList.add('open');
+    }
+
+    function renderCardCalc() {
+      const defs = getCardDefs();
+      const counts = {};
+      let sum = 0;
+      calcCards.forEach(c => {
+        counts[c.label] = (counts[c.label] || 0) + 1;
+        sum += c.val;
+      });
+
+      document.getElementById('calcSum').textContent = sum;
+      document.getElementById('calcUseBtn').textContent = `Use Total (${sum})`;
+      document.getElementById('calcTray').innerHTML = calcCards.length
+        ? calcCards.map(c => `<span class="mini-card ${c.isJoker ? 'joker' : ''}">${c.isJoker ? '★' : c.label}</span>`).join('')
+        : '<span style="font-size:13px; color:var(--text-muted);">Tap cards below…</span>';
+
+      document.getElementById('calcCardGrid').innerHTML = defs.map((d, i) => `
+        <button type="button" class="playing-card-btn ${d.isJoker ? 'joker-btn' : ''}" data-card-idx="${i}">
+          ${counts[d.label] ? `<span class="card-count-badge">${counts[d.label]}</span>` : ''}
+          <span>${d.label}</span>
+          <small>${d.val} pt${d.val === 1 ? '' : 's'}</small>
+        </button>
+      `).join('');
+    }
+
+    /* =====================================================================
+       EDIT ROUND & GAME OVER MODALS
+       ===================================================================== */
+    function openEditRound(roundId) {
+      const r = state.rounds.find(x => x.id === roundId);
+      if (!r) return;
+      editingRoundId = roundId;
+      const idx = state.rounds.indexOf(r);
+      document.getElementById('editRoundTitle').textContent = `Edit Round ${idx + 1}`;
+      const ids = Object.keys(r.hands || {});
+      document.getElementById('editRoundFields').innerHTML = ids.map(id => {
+        const isCaller = !r.noCaller && r.callerId === id;
+        return `
+          <div class="player-input-row ${isCaller ? 'is-caller' : ''}">
+            <div class="pir-info"><div class="pir-name">${escapeHtml(getPlayerName(id))}</div></div>
+            <div class="pir-controls">
+              <button type="button" class="show-toggle ${isCaller ? 'active' : ''}" data-edit-caller="${id}">👑 Show</button>
+              <div class="hand-input-wrap">
+                <input type="number" class="hand-input" min="0" max="150" data-edit-hand="${id}" value="${r.hands[id]}" />
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('editRoundModal').classList.add('open');
+    }
+
+    function openGameOverModal(computed) {
+      const modal = document.getElementById('gameOverModal');
+      document.getElementById('winnerNameText').textContent = computed.winner ? `${computed.winner.name} Wins!` : 'Game Over';
+      document.getElementById('winnerSubText').textContent = `${state.rounds.length} rounds • ${computed.totals[computed.winner.id]} points`;
+
+      document.getElementById('podiumList').innerHTML = computed.sortedStandings.map((p, i) => `
+        <div class="pm-row" style="justify-content:space-between; margin-bottom:6px;">
+          <span><strong>#${i + 1}</strong> ${escapeHtml(p.name)}</span>
+          <span style="font-weight:800;">${computed.totals[p.id]} pts ${computed.eliminated[p.id] !== null ? '<span style="color:var(--crimson);font-size:11px;">(OUT)</span>' : ''}</span>
+        </div>
+      `).join('');
+
+      // CSS-only confetti
+      const colors = ['#f59e0b', '#22c55e', '#dc2626', '#3b82f6', '#eab308'];
+      const cf = document.getElementById('confettiLayer');
+      cf.innerHTML = Array.from({ length: 22 }, (_, i) => {
+        const left = Math.random() * 100;
+        const dur = 1.8 + Math.random() * 2;
+        const delay = Math.random() * 1.2;
+        const color = colors[i % colors.length];
+        return `<span class="confetti-piece" style="left:${left}%;background:${color};animation-duration:${dur}s;animation-delay:${delay}s;"></span>`;
+      }).join('');
+
+      modal.classList.add('open');
+    }
+
+    function archiveCurrentGame(computed) {
+      if (!computed.winner || !state.rounds.length) return;
+      state.archive.unshift({
+        id: uid(),
+        date: new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
+        winner: computed.winner.name,
+        rounds: state.rounds.length,
+        rulesSummary: `Penalty ${state.rules.penalty} • ${state.rules.gameMode === 'league' ? 'League' : 'Out ' + state.rules.limit}`,
+        scores: computed.sortedStandings.map(p => ({ name: p.name, total: computed.totals[p.id] }))
+      });
+      if (state.archive.length > 25) state.archive.length = 25;
+    }
+
+    /* =====================================================================
+       EVENT LISTENERS
+       ===================================================================== */
+    function switchTab(tab) {
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${tab}`));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // Header actions
+    document.getElementById('hdrThemeBtn').addEventListener('click', () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('hdrMuteBtn').addEventListener('click', () => {
+      state.voice.muted = !state.voice.muted;
+      if (state.voice.muted) stopSpeaking();
+      saveState();
+      renderAll();
+      showToast(state.voice.muted ? 'Voice & SFX muted' : 'Voice & SFX enabled');
+    });
+
+    document.getElementById('hdrReadBtn').addEventListener('click', () => {
+      const lines = buildStandingsLines(computeMatch());
+      speakQueue(lines);
+      showToast('Reading standings…');
+    });
+
+    document.getElementById('playReadStandingsBtn').addEventListener('click', () => {
+      speakQueue(buildStandingsLines(computeMatch()));
+    });
+
+    // Turn counter
+    document.getElementById('turnMinusBtn').addEventListener('click', () => {
+      state.turnCount = Math.max(1, state.turnCount - 1);
+      saveState(); renderAll();
+    });
+    document.getElementById('turnPlusBtn').addEventListener('click', () => {
+      state.turnCount += 1;
+      SFX.tap();
+      saveState(); renderAll();
+    });
+    document.getElementById('turnResetBtn').addEventListener('click', () => {
+      state.turnCount = 1;
+      saveState(); renderAll();
+    });
+
+    // Delegated Play Tab inputs
+    document.getElementById('playerInputList').addEventListener('click', (e) => {
+      const callerBtn = e.target.closest('[data-caller-id]');
+      if (callerBtn) {
+        state.draftCallerId = callerBtn.dataset.callerId;
+        SFX.tap();
+        renderAll();
+        return;
+      }
+      const calcBtn = e.target.closest('[data-calc-id]');
+      if (calcBtn) {
+        openCardCalc(calcBtn.dataset.calcId);
+      }
+    });
+
+    document.getElementById('playerInputList').addEventListener('input', (e) => {
+      if (e.target.matches('[data-hand-id]')) {
+        state.draftHands[e.target.dataset.handId] = e.target.value;
+        renderLivePreview(computeMatch());
+      }
+    });
+
+    document.getElementById('noCallerCheckbox').addEventListener('change', (e) => {
+      state.draftNoCaller = e.target.checked;
+      renderAll();
+    });
+
+    document.getElementById('clearInputsBtn').addEventListener('click', () => {
+      state.draftHands = {};
+      renderAll();
+    });
+
+    // Demo quick-fill buttons
+    document.getElementById('demoGoodBtn').addEventListener('click', () => {
+      const active = computeMatch().activePlayers;
+      if (!active.length) return;
+      state.draftNoCaller = false;
+      state.draftCallerId = active[0].id;
+      const sample = [4, 18, 25, 11, 32, 9];
+      active.forEach((p, i) => { state.draftHands[p.id] = sample[i % sample.length]; });
+      state.turnCount = Math.max(state.turnCount, state.rules.minTurns);
+      renderAll();
+      showToast('Filled Good Call demo hand');
+    });
+
+    document.getElementById('demoWrongBtn').addEventListener('click', () => {
+      const active = computeMatch().activePlayers;
+      if (active.length < 2) return;
+      state.draftNoCaller = false;
+      state.draftCallerId = active[0].id;
+      const sample = [12, 3, 22, 16, 28, 7];
+      active.forEach((p, i) => { state.draftHands[p.id] = sample[i % sample.length]; });
+      state.turnCount = Math.max(state.turnCount, state.rules.minTurns);
+      renderAll();
+      showToast('Filled Wrong Call demo hand');
+    });
+
+    // Save Round (SYNCHRONOUS speechSynthesis inside click handler for iOS Safari)
+    document.getElementById('saveRoundBtn').addEventListener('click', () => {
+      const before = computeMatch();
+      if (before.activePlayers.length < 2) return;
+      const hands = {};
+      before.activePlayers.forEach(p => {
+        hands[p.id] = Math.max(0, Math.round(Number(state.draftHands[p.id]) || 0));
+      });
+
+      const newRound = {
+        id: uid(),
+        callerId: state.draftCallerId,
+        noCaller: state.draftNoCaller,
+        hands,
+        createdAt: Date.now()
+      };
+      state.rounds.push(newRound);
+      state.draftHands = {};
+      state.turnCount = 1;
+      state.gameOverDismissed = false;
+
+      const after = computeMatch();
+      const roundRes = after.roundResults[after.roundResults.length - 1];
+
+      if (after.gameOver) {
+        SFX.victory();
+      } else if (roundRes.outcome === 'good') {
+        SFX.goodCall();
+      } else if (roundRes.outcome === 'wrong') {
+        SFX.wrongCall();
+      } else {
+        SFX.tap();
+      }
+
+      if (roundRes.newlyEliminated && roundRes.newlyEliminated.length && !after.gameOver) {
+        setTimeout(() => SFX.eliminated(), 320);
+      }
+
+      if (state.voice.autoAnnounce) {
+        speakQueue(buildRoundLines(roundRes, after));
+      }
+
+      saveState();
+      renderAll();
+      showToast(`Round ${roundRes.roundNumber} saved!`);
+    });
+
+    document.getElementById('undoRoundBtn').addEventListener('click', () => {
+      if (!state.rounds.length) return;
+      state.rounds.pop();
+      state.gameOverDismissed = true;
+      saveState();
+      renderAll();
+      showToast('Last round undone');
+    });
+
+    // Scoreboard interactions
+    document.getElementById('scoreboardContainer').addEventListener('click', (e) => {
+      const tr = e.target.closest('[data-edit-round]');
+      if (tr) openEditRound(tr.dataset.editRound);
+    });
+
+    document.getElementById('shareResultsBtn').addEventListener('click', () => {
+      const computed = computeMatch();
+      const lines = [
+        `♠️ Least Count Scoreboard (${state.rounds.length} rounds)`,
+        ...computed.sortedStandings.map((p, i) => {
+          const mark = computed.eliminated[p.id] !== null ? ' (OUT)' : (i === 0 ? ' 👑' : '');
+          return `${i + 1}. ${p.name}: ${computed.totals[p.id]} pts${mark}`;
+        })
+      ];
+      const text = lines.join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('Scorecard copied!')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    });
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('Scorecard copied!'); } catch (e) { showToast('Copy failed'); }
+      document.body.removeChild(ta);
+    }
+
+    document.getElementById('toggleArchiveBtn').addEventListener('click', (e) => {
+      const el = document.getElementById('archiveContainer');
+      const hidden = el.style.display === 'none';
+      el.style.display = hidden ? 'block' : 'none';
+      e.target.textContent = hidden ? 'Hide' : 'Show';
+    });
+
+    document.getElementById('archiveContainer').addEventListener('click', (e) => {
+      if (e.target.id === 'clearArchiveBtn') {
+        state.archive = [];
+        saveState();
+        renderAll();
+        showToast('Archive cleared');
+      }
+    });
+
+    // Voice Tab controls
+    document.getElementById('optAutoAnnounce').addEventListener('change', e => { state.voice.autoAnnounce = e.target.checked; saveState(); });
+    document.getElementById('optReadTotals').addEventListener('change', e => { state.voice.readTotals = e.target.checked; saveState(); });
+    document.getElementById('optSfx').addEventListener('change', e => { state.voice.sfx = e.target.checked; saveState(); });
+    document.querySelectorAll('[data-voice-style]').forEach(btn => {
+      btn.addEventListener('click', () => { state.voice.style = btn.dataset.voiceStyle; saveState(); renderAll(); });
+    });
+    document.getElementById('voiceSelect').addEventListener('change', e => { state.voice.voiceURI = e.target.value; saveState(); });
+    document.getElementById('rateSlider').addEventListener('input', e => {
+      state.voice.rate = Number(e.target.value);
+      document.getElementById('rateVal').textContent = `${state.voice.rate.toFixed(2)}×`;
+      saveState();
+    });
+    document.getElementById('pitchSlider').addEventListener('input', e => {
+      state.voice.pitch = Number(e.target.value);
+      document.getElementById('pitchVal').textContent = `${state.voice.pitch.toFixed(2)}`;
+      saveState();
+    });
+    document.getElementById('testVoiceBtn').addEventListener('click', () => {
+      SFX.goodCall();
+      speakQueue(['Voice check complete! Least Count table host is ready.']);
+    });
+    document.getElementById('voiceReadStandingsBtn').addEventListener('click', () => speakQueue(buildStandingsLines(computeMatch())));
+    document.getElementById('voiceReadLastBtn').addEventListener('click', () => {
+      const c = computeMatch();
+      const last = c.roundResults[c.roundResults.length - 1];
+      speakQueue(buildRoundLines(last, c));
+    });
+    document.getElementById('stopVoiceBtn').addEventListener('click', stopSpeaking);
+
+    // Rules Tab: Player Manager
+    document.getElementById('addPlayerForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const inp = document.getElementById('newPlayerInput');
+      const name = inp.value.trim();
+      if (!name) return;
+      state.players.push({ id: uid(), name, manualOffset: 0 });
+      inp.value = '';
+      saveState();
+      renderAll();
+      showToast(`Added ${name}`);
+    });
+
+    document.getElementById('playerManagerList').addEventListener('change', e => {
+      if (e.target.matches('[data-rename-id]')) {
+        const p = state.players.find(x => x.id === e.target.dataset.renameId);
+        if (p && e.target.value.trim()) {
+          p.name = e.target.value.trim();
+          saveState();
+          renderAll();
+        }
+      }
+    });
+
+    document.getElementById('playerManagerList').addEventListener('click', e => {
+      const del = e.target.closest('[data-del-player-id]');
+      if (del) {
+        const id = del.dataset.delPlayerId;
+        state.players = state.players.filter(p => p.id !== id);
+        saveState();
+        renderAll();
+        return;
+      }
+      const reenter = e.target.closest('[data-reenter-id]');
+      if (reenter) {
+        const id = reenter.dataset.reenterId;
+        const p = state.players.find(x => x.id === id);
+        const computed = computeMatch();
+        const highestActive = computed.activePlayers.length
+          ? Math.max(...computed.activePlayers.map(x => computed.totals[x.id]))
+          : 0;
+        const diff = highestActive - computed.totals[id];
+        p.manualOffset = (p.manualOffset || 0) + diff;
+        saveState();
+        renderAll();
+        showToast(`${p.name} re-entered at ${highestActive} pts`);
+      }
+    });
+
+    document.getElementById('clearPlayersBtn').addEventListener('click', () => {
+      state.players = [];
+      state.rounds = [];
+      saveState();
+      renderAll();
+      showToast('Players cleared');
+    });
+
+    // Rules pills
+    document.querySelectorAll('[data-penalty]').forEach(b => b.addEventListener('click', () => {
+      state.rules.penalty = Number(b.dataset.penalty); saveState(); renderAll();
+    }));
+    document.getElementById('customPenaltyInput').addEventListener('change', e => {
+      const v = Math.max(1, Number(e.target.value) || 50);
+      state.rules.penalty = v; saveState(); renderAll();
+    });
+    document.querySelectorAll('[data-wrong-mode]').forEach(b => b.addEventListener('click', () => {
+      state.rules.wrongMode = b.dataset.wrongMode; saveState(); renderAll();
+    }));
+    document.querySelectorAll('[data-tie-rule]').forEach(b => b.addEventListener('click', () => {
+      state.rules.tieRule = b.dataset.tieRule; saveState(); renderAll();
+    }));
+    document.querySelectorAll('[data-game-mode]').forEach(b => b.addEventListener('click', () => {
+      state.rules.gameMode = b.dataset.gameMode; state.gameOverDismissed = false; saveState(); renderAll();
+    }));
+    document.querySelectorAll('[data-limit]').forEach(b => b.addEventListener('click', () => {
+      state.rules.limit = Number(b.dataset.limit); state.gameOverDismissed = false; saveState(); renderAll();
+    }));
+    document.getElementById('customLimitInput').addEventListener('change', e => {
+      state.rules.limit = Math.max(20, Number(e.target.value) || 200); saveState(); renderAll();
+    });
+    document.querySelectorAll('[data-out-cond]').forEach(b => b.addEventListener('click', () => {
+      state.rules.outCond = b.dataset.outCond; saveState(); renderAll();
+    }));
+    document.getElementById('leagueRoundsInput').addEventListener('change', e => {
+      state.rules.leagueRounds = Math.max(1, Number(e.target.value) || 10); saveState(); renderAll();
+    });
+    document.querySelectorAll('[data-face-val]').forEach(b => b.addEventListener('click', () => {
+      state.rules.faceValueMode = b.dataset.faceVal; saveState(); renderAll();
+    }));
+    document.getElementById('minTurnsInput').addEventListener('change', e => {
+      state.rules.minTurns = Math.max(1, Number(e.target.value) || 3); saveState(); renderAll();
+    });
+
+    // Game controls & backup
+    document.getElementById('newGameBtn').addEventListener('click', () => {
+      const computed = computeMatch();
+      if (state.rounds.length > 0 && computed.winner) archiveCurrentGame(computed);
+      state.rounds = [];
+      state.players.forEach(p => { p.manualOffset = 0; });
+      state.draftHands = {};
+      state.turnCount = 1;
+      state.gameOverDismissed = false;
+      saveState();
+      renderAll();
+      switchTab('play');
+      showToast('Started new game');
+    });
+
+    document.getElementById('loadSampleBtn').addEventListener('click', () => {
+      const def = defaultState();
+      state.players = def.players;
+      state.rounds = [
+        { id: uid(), callerId: 'p_priya', noCaller: false, hands: { p_arjun: 14, p_priya: 5, p_karthik: 21, p_meera: 12 }, createdAt: Date.now() - 60000 },
+        { id: uid(), callerId: 'p_arjun', noCaller: false, hands: { p_arjun: 9, p_priya: 11, p_karthik: 3, p_meera: 18 }, createdAt: Date.now() - 30000 }
+      ];
+      state.draftHands = {};
+      state.gameOverDismissed = false;
+      saveState();
+      renderAll();
+      switchTab('scoreboard');
+      showToast('Loaded 2-round sample game');
+    });
+
+    document.getElementById('exportJsonBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `least-count-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Backup exported');
+    });
+
+    document.getElementById('importJsonInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed && Array.isArray(parsed.players)) {
+            state = { ...defaultState(), ...parsed };
+            saveState();
+            renderAll();
+            showToast('Backup imported!');
+          }
+        } catch (err) {
+          showToast('Invalid JSON file');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    document.getElementById('resetAllBtn').addEventListener('click', () => {
+      state = defaultState();
+      saveState();
+      renderAll();
+      switchTab('play');
+      showToast('Reset to defaults');
+    });
+
+    // Calculator Modal events
+    document.getElementById('calcCardGrid').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-card-idx]');
+      if (!btn) return;
+      const card = getCardDefs()[Number(btn.dataset.cardIdx)];
+      calcCards.push(card);
+      SFX.tap();
+      renderCardCalc();
+    });
+    document.getElementById('calcUndoBtn').addEventListener('click', () => { calcCards.pop(); renderCardCalc(); });
+    document.getElementById('calcClearBtn').addEventListener('click', () => { calcCards = []; renderCardCalc(); });
+    document.getElementById('calcCloseBtn').addEventListener('click', () => document.getElementById('calcModal').classList.remove('open'));
+    document.getElementById('calcUseBtn').addEventListener('click', () => {
+      const sum = calcCards.reduce((acc, c) => acc + c.val, 0);
+      if (activeCalcPlayerId) {
+        state.draftHands[activeCalcPlayerId] = sum;
+        renderAll();
+      }
+      document.getElementById('calcModal').classList.remove('open');
+    });
+
+    // Edit Round Modal events
+    document.getElementById('editRoundCloseBtn').addEventListener('click', () => document.getElementById('editRoundModal').classList.remove('open'));
+    document.getElementById('editRoundFields').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-edit-caller]');
+      if (!btn) return;
+      document.querySelectorAll('[data-edit-caller]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+    document.getElementById('saveEditRoundBtn').addEventListener('click', () => {
+      const r = state.rounds.find(x => x.id === editingRoundId);
+      if (!r) return;
+      const activeBtn = document.querySelector('[data-edit-caller].active');
+      if (activeBtn) { r.callerId = activeBtn.dataset.editCaller; r.noCaller = false; }
+      document.querySelectorAll('[data-edit-hand]').forEach(inp => {
+        r.hands[inp.dataset.editHand] = Math.max(0, Math.round(Number(inp.value) || 0));
+      });
+      saveState();
+      renderAll();
+      document.getElementById('editRoundModal').classList.remove('open');
+      showToast('Round updated & recalculated');
+    });
+    document.getElementById('deleteRoundBtn').addEventListener('click', () => {
+      state.rounds = state.rounds.filter(x => x.id !== editingRoundId);
+      saveState();
+      renderAll();
+      document.getElementById('editRoundModal').classList.remove('open');
+      showToast('Round deleted');
+    });
+
+    // Game Over Modal events
+    document.getElementById('rematchBtn').addEventListener('click', () => {
+      const computed = computeMatch();
+      archiveCurrentGame(computed);
+      state.rounds = [];
+      state.players.forEach(p => { p.manualOffset = 0; });
+      state.draftHands = {};
+      state.gameOverDismissed = false;
+      document.getElementById('gameOverModal').classList.remove('open');
+      saveState();
+      renderAll();
+      switchTab('play');
+    });
+    document.getElementById('gameOverBoardBtn').addEventListener('click', () => {
+      state.gameOverDismissed = true;
+      document.getElementById('gameOverModal').classList.remove('open');
+      switchTab('scoreboard');
+    });
+    document.getElementById('gameOverUndoBtn').addEventListener('click', () => {
+      state.rounds.pop();
+      state.gameOverDismissed = true;
+      document.getElementById('gameOverModal').classList.remove('open');
+      saveState();
+      renderAll();
+      showToast('Last round undone');
+    });
+
+    // Init
+    window.addEventListener('load', () => {
+      loadVoices();
+      if (isTtsSupported()) {
+        window.speechSynthesis.addEventListener('voiceschanged', loadVoices);
+        setTimeout(loadVoices, 300);
+      }
+      renderAll();
+    });
+  </script>
+</body>
+</html>
